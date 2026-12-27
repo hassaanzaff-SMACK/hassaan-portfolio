@@ -2,8 +2,8 @@ import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { DESCENT, GOALS, LUDO, ME, TOOLS } from './content';
-import { GOAL_TIME, buildTimeline, film, scrollToTime, still } from './film';
+import { ABOUT, CHESS, DESCENT, DYNAMICS, FLAPPY, GOALS, HOCKEY, LUDO, ME, SKILLS, TOOLS } from './content';
+import { GOAL_TIME, SKILL_TIME, buildTimeline, film, scrollToTime, still } from './film';
 import { actions, set, useStore } from './store';
 import { Button, Rise, Stage, Title } from './ui/Stage';
 import { Cursor, Curtain, Header, Scrubber } from './ui/Chrome';
@@ -35,13 +35,37 @@ function LudoControls() {
   );
 }
 
-function Goals({ go }) {
-  const goal = useStore('goal');
+// Text and buttons for a game: one button plays with the scene, the others leave the page.
+function Game({ id, side, title, text, act, onAct, visit, links, children }) {
+  const world = useStore('world');
+  return (
+    <Stage id={id} side={side}>
+      <Title className="text-[clamp(38px,5.4vw,84px)]">{title}</Title>
+      <Rise><p className="lead mt-6">{text}</p></Rise>
+      <Rise delay={.35}>
+        <div className="mt-7 flex flex-wrap gap-3">
+          {world && <Button strong onClick={onAct}>{act}</Button>}
+          <Button strong={!world} href={links.live}>{visit}</Button>
+          {links.code && <Button href={links.code}>View code</Button>}
+        </div>
+        {children}
+      </Rise>
+    </Stage>
+  );
+}
+
+function ChessNote() {
+  return <p role="status" className="mt-4 min-h-7 text-[15px]">{useStore('chess')}</p>;
+}
+
+// A list that opens one item at a time as the film plays. Clicking an item flies to its moment.
+function Steps({ name, items, times, go }) {
+  const goal = useStore(name);
   return (
     <ol className="mt-6">
-      {GOALS.map((g, i) => (
+      {items.map((g, i) => (
         <li key={g.title} className={`goal ${goal === i ? 'on' : ''}`}>
-          <button type="button" onClick={() => go(GOAL_TIME[i])} className="wide" aria-current={goal === i ? 'step' : undefined}>{g.title}</button>
+          <button type="button" onClick={() => go(times[i])} className="wide" aria-current={goal === i ? 'step' : undefined}>{g.title}</button>
           <div><p>{g.text}</p></div>
         </li>
       ))}
@@ -95,9 +119,14 @@ export default function App() {
         </Stage>
 
         <Stage id="lens">
-          <Title className="text-[clamp(38px,5.4vw,84px)]">I learn by building.</Title>
-          <Rise><p className="lead mt-6">I study Computer Science at NFC IET Multan. I make games and vibe code websites, and each one teaches me what the next one needs.</p></Rise>
+          <Title className="text-[clamp(38px,5.4vw,84px)]">About me</Title>
+          <Rise><p className="lead mt-6">{ABOUT}</p></Rise>
           <Rise delay={.35}><ul className="mt-7 flex flex-wrap gap-2" aria-label="Tools I use">{TOOLS.map(t => <li key={t} className="chip">{t}</li>)}</ul></Rise>
+        </Stage>
+
+        <Stage id="skills" side="right">
+          <h2 className="wide text-2xl font-bold tracking-tight md:text-3xl">What I bring to a team</h2>
+          <Steps name="skill" items={SKILLS} times={SKILL_TIME} go={go} />
         </Stage>
 
         <Stage id="ludo">
@@ -118,9 +147,23 @@ export default function App() {
           </Rise>
         </Stage>
 
+        <Game id="chess" title="Chess Deluxe" links={CHESS} act="Play the next move" onAct={() => actions.move()} visit="Play Chess Deluxe"
+          text="Face a computer at four strengths, pass and play, or send a friend a private link and talk while you play.">
+          <ChessNote />
+        </Game>
+
+        <Game id="flappy" side="right" title="Flappy Bird" links={FLAPPY} act="Flap" onAct={() => actions.flap()} visit="Play Flappy Bird"
+          text="My take on the one-button classic. Pick a difficulty; from medium up, the pipes start moving too." />
+
+        <Game id="hockey" title="Neon Hockey" links={HOCKEY} act="Hit the puck" onAct={() => actions.hit()} visit="Play Neon Hockey"
+          text="Arcade air hockey under neon lights. Take on the computer or share the screen with a friend." />
+
+        <Game id="heart" side="right" title="3D Dynamics" links={DYNAMICS} act="Scatter it" onAct={() => actions.scatter()} visit="Visit 3D Dynamics"
+          text="A Three.js experiment: 30,000 particles swirl in from a spiral and settle into a glowing heart." />
+
         <Stage id="mind">
           <h2 className="wide text-2xl font-bold tracking-tight md:text-3xl">Where I'm heading</h2>
-          <Goals go={go} />
+          <Steps name="goal" items={GOALS} times={GOAL_TIME} go={go} />
         </Stage>
 
         <Stage id="finale" side="right">

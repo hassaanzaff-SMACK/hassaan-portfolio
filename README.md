@@ -1,6 +1,6 @@
 # Hassaan Zafar, in one shot
 
-A portfolio filmed as one continuous 3D camera move. It starts on a pair of clear glasses, flies through the lens, and passes a Ludo board, a machine learning landscape and a field of columns before the particles settle into a portrait.
+A portfolio filmed as one continuous 3D camera move. It starts on a pair of clear glasses, flies through the lens, and passes a gyroscope of strengths, a Ludo board, a machine learning landscape, a chess game, a flappy bird, a neon hockey table, a particle heart and a field of columns before the particles settle into a portrait and hold still.
 
 ## Run it
 
@@ -16,7 +16,7 @@ The site times the visitor's screen and adjusts sharpness to stay above 90 frame
 
 ## Where things live
 
-- `src/content.js`: name, links, tools and goals
+- `src/content.js`: name, about text, strengths, links, tools and goals
 - `src/film.js`: scene lengths, camera path and colours
 - `src/world/`: the 3D scenes and particle shapes
 - `src/App.jsx` and `src/ui/`: text, buttons and navigation

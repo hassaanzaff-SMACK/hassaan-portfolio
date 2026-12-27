@@ -36,6 +36,42 @@ const streams = n => build(n, i => {
   return [[cos(a) * r, sin(a) * r * .86, z], [VIOLET, ICE, PEARL, VIOLET, CORAL][arm]];
 });
 
+// Three people inside one circle.
+const team = n => build(n, () => {
+  if (random() < .16) { const a = rnd(0, TAU), r = 2.55 + rnd(-.04, .04); return [[cos(a) * r, -1.45 + rnd(-.03, .03), sin(a) * r], AMBER]; }
+  const i = floor(random() * 3), a = i / 3 * TAU + PI / 2, cx = cos(a) * 1.3, cz = sin(a) * 1.3, c = [AMBER, ICE, MINT][i];
+  if (random() < .3) return [onBall(cx, 1.12, cz, .46), random() < .15 ? PEARL : c];
+  const t = Math.pow(random(), .7), b = rnd(0, TAU), r = .86 * Math.pow(t, .42); // shoulders widening to the floor
+  return [[cx + cos(b) * r, .5 - t * 1.9, cz + sin(b) * r], random() < .15 ? PEARL : c];
+});
+
+// A puzzle cube with its top layer mid-turn.
+const cube = n => build(n, () => {
+  const axis = floor(random() * 3), s = pick([-1, 1]), i = floor(random() * 3), j = floor(random() * 3), k = random();
+  let u = rnd(-.4, .4), v = rnd(-.4, .4);
+  if (k < .55) { if (random() < .5) u = pick([-1, 1]) * .4; else v = pick([-1, 1]) * .4; }
+  const p = [0, 0, 0], sheet = axis * 2 + (s > 0 ? 1 : 0);
+  p[axis] = s * 1.5; p[(axis + 1) % 3] = i - 1 + u; p[(axis + 2) % 3] = j - 1 + v;
+  if (p[1] > .5) { const c = cos(.5), d = sin(.5), x = p[0]; p[0] = x * c - p[2] * d; p[2] = x * d + p[2] * c; }
+  return [p, [AMBER, ICE, MINT, PEARL, CORAL, VIOLET][sheet]];
+});
+
+// A plan: one goal, three streams of work, their tasks.
+const plan = n => {
+  const boxes = [[0, 1.75, .62, .3, AMBER]], lines = [];
+  [-1.95, 0, 1.95].forEach((x, i) => {
+    const c = [ICE, MINT, CORAL][i];
+    boxes.push([x, .25, .52, .25, c]); lines.push([0, 1.45, 0, 1], [0, 1, x, 1], [x, 1, x, .5]);
+    [-.5, .5].forEach(d => { boxes.push([x + d, -1.25, .34, .2, c]); lines.push([x, 0, x, -.55], [x, -.55, x + d, -.55], [x + d, -.55, x + d, -1.05]); });
+  });
+  return build(n, () => {
+    if (random() < .2) { const [a, b, c, d] = pick(lines), t = random(); return [[a + (c - a) * t + rnd(-.015, .015), b + (d - b) * t + rnd(-.015, .015), rnd(-.02, .02)], PEARL]; }
+    const [x, y, w, h, c] = pick(boxes), edge = random() < .6, side = random() < h / (w + h);
+    const p = edge ? (side ? [pick([-w, w]), rnd(-h, h)] : [rnd(-w, w), pick([-h, h])]) : [rnd(-w, w), rnd(-h, h)];
+    return [[x + p[0], y + p[1], edge ? rnd(-.14, .14) : pick([-.14, .14])], c];
+  });
+};
+
 // A crown: band, five points and a jewel on each.
 const crown = n => build(n, () => {
   const R = 1.7, k = random();
@@ -56,6 +92,56 @@ const crown = n => build(n, () => {
 const spiral = n => build(n, i => {
   const u = Math.pow(random(), .75), r = .25 + u * 8, a = u * 13 + (i % 3) / 3 * TAU + rnd(-.1, .1);
   return [[cos(a) * r, u * u * 7.5 + rnd(-.08, .08), sin(a) * r], u < .3 ? AMBER : random() < .7 ? MINT : PEARL];
+});
+
+// A chess knight's head in profile, facing left. Also the outline of the pieces in Chess.jsx.
+export const KNIGHT = [[-.5,0],[.5,0],[.56,.35],[.52,.8],[.36,1.2],[.12,1.5],[-.02,1.78],[-.1,1.52],[-.34,1.36],[-.58,1.02],[-.72,.78],[-.6,.6],[-.42,.62],[-.22,.76],[-.16,.62],[-.36,.36]];
+const inside = (x, y, poly) => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[i], [bx, by] = poly[j];
+    if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) hit = !hit;
+  }
+  return hit;
+};
+const knight = n => build(n, () => {
+  if (random() < .2) { // turned base
+    const a = rnd(0, TAU), [r, y] = pick([[.78, -.32], [.78, -.2], [.62, -.08], [.55, 0]]);
+    return [[cos(a) * r, y + rnd(-.03, .03), sin(a) * r], AMBER];
+  }
+  if (random() < .45) { // bright edge
+    const i = floor(random() * KNIGHT.length), [ax, ay] = KNIGHT[i], [bx, by] = KNIGHT[(i + 1) % KNIGHT.length], u = random();
+    return [[ax + (bx - ax) * u, ay + (by - ay) * u, rnd(-.24, .24)], PEARL];
+  }
+  let x, y;
+  do { x = rnd(-.75, .6); y = rnd(0, 1.8); } while (!inside(x, y, KNIGHT));
+  return [[x, y, pick([-1, 1]) * .24], AMBER];
+});
+
+// Loose clouds hanging around the flight path.
+const PUFFS = [[-6, 4.6, -5, 1.5], [-1, 6.2, -9, 2.1], [6, 4.8, -7, 1.8], [12, 6, -10, 2.3], [-11, 5.6, -10, 2], [2.5, .4, -9, 1.3]];
+const clouds = n => build(n, () => {
+  const [x, y, z, r] = pick(PUFFS), lobe = floor(rnd(-2, 3)), p = onBall(0, 0, 0, r * (1 - abs(lobe) * .24) * Math.pow(random(), .3));
+  return [[x + p[0] + lobe * r * .85, y + abs(p[1]) * .72, z + p[2] * .6], random() < .75 ? PEARL : ICE];
+});
+
+// A winner's cup.
+const trophy = n => build(n, () => {
+  const k = random(), a = rnd(0, TAU), ring = (r, y, c) => [[cos(a) * r, y, sin(a) * r], c];
+  if (k < .2) { const s = pick([-1, 1]), t = rnd(-1.5, 1.5); return [[s * (1 + cos(t) * .55) + rnd(-.04, .04), 1 + sin(t) * .5, rnd(-.05, .05)], VIOLET]; }
+  if (k < .32) return ring(1.08 + rnd(-.03, .03), 1.62, PEARL);
+  if (k < .44) return ring(.13 + rnd(0, .03), rnd(-.55, 0), ICE);
+  if (k < .6) return ring(rnd(.6, .7), rnd(-.85, -.55), CORAL);
+  const u = random();
+  return ring(1.05 * Math.pow(u, .42), u * 1.6, random() < .8 ? ICE : VIOLET);
+});
+
+// The same heart curve that 3D Dynamics draws.
+const ROSE = [1, .2, .42];
+const heart = n => build(n, () => {
+  const t = rnd(0, TAU), j = () => rnd(-.75, .75), fill = random() < .3 ? Math.sqrt(random()) : 1;
+  const x = 16 * sin(t) ** 3, y = 13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t);
+  return [[(x * fill + j()) * .2, (y * fill + j()) * .2, (rnd(-PI / 2, PI / 2) * 4 + j()) * .2 * (1.3 - fill * .5)], random() < .82 ? ROSE : PEARL];
 });
 
 // Two folded hemispheres, a cerebellum and a stem.
@@ -98,17 +184,13 @@ const market = n => {
   });
 };
 
-// Outline of Hassaan, traced in pixels on the original 863 x 1152 photo.
-const OUTLINE = [[470,165],[520,205],[558,250],[560,350],[568,375],[562,430],[545,440],[525,490],[530,525],[590,570],[720,615],[745,660],[775,800],[793,940],[790,1040],[770,1090],[700,1110],[715,1152],[155,1152],[165,1080],[140,1060],[107,900],[115,760],[150,620],[290,570],[362,520],[365,485],[345,445],[325,440],[314,385],[335,365],[317,290],[335,225],[390,185],[430,175]];
+// Hassaan, sampled from public/hassaan-cutout.webp (the photo without its background).
 export const PORTRAIT_HEIGHT = 7;
 
 function portrait(n, img) {
   const W = 400, H = Math.round(W * img.height / img.width), c = document.createElement('canvas');
   c.width = W; c.height = H;
   const x = c.getContext('2d', { willReadFrequently: true });
-  x.beginPath();
-  OUTLINE.forEach(([a, b]) => x.lineTo((a - 34) / 829 * W, (b - 120) / 1032 * H));
-  x.clip();
   x.drawImage(img, 0, 0, W, H);
   const d = x.getImageData(0, 0, W, H).data, lift = v => Math.pow(v / 255, 1.25) * 1.15 + .035;
   const face = H * .42;
@@ -129,8 +211,15 @@ const up = (v, y) => new Vector3(v.x, v.y + y, v.z);
 export const FORMS = [
   { make: halo, at: PLACE.glasses, scale: 1, spin: .03, gain: .8 },
   { make: streams, at: PLACE.tunnel, scale: 1 },
+  { make: team, at: up(PLACE.skills, 2.2), scale: 1.05, spin: .3, tilt: .16, gain: .8 },
+  { make: cube, at: up(PLACE.skills, 2.2), scale: 1.05, spin: .35, tilt: .45, gain: .85 },
+  { make: plan, at: up(PLACE.skills, 2.2), scale: 1.05, sway: .45, gain: .9 },
   { make: crown, at: up(PLACE.ludo, 4.3), scale: .85, spin: .35, tilt: .12 },
   { make: spiral, at: up(PLACE.descent, -4.4), scale: 1, spin: -.5 },
+  { make: knight, at: up(PLACE.chess, 4), scale: 1.2, spin: .4, gain: .85 },
+  { make: clouds, at: PLACE.flappy, scale: 1, gain: .55 },
+  { make: trophy, at: up(PLACE.hockey, 3.2), scale: 1.05, spin: .4 },
+  { make: heart, at: up(PLACE.heart, 2.9), scale: 1, sway: .55, gain: .7, burst: true },
   { make: brain, at: up(PLACE.mind, 2.6), scale: 1.75, yaw: 1.05, sway: .5, tilt: .12, gain: .75 },
   { make: gears, at: up(PLACE.mind, 2.6), scale: 1.25, sway: .45 },
   { make: market, at: up(PLACE.mind, 2.6), scale: 1.3, sway: .4, gain: .8 },

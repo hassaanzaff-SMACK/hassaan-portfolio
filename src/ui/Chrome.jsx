@@ -32,11 +32,15 @@ export function Header({ go }) {
 
 // The film's own timeline doubles as navigation.
 export function Scrubber({ go }) {
-  const chapter = useStore('chapter'), head = useRef(null);
+  const chapter = useStore('chapter'), head = useRef(null), list = useRef(null);
+  useEffect(() => { // On phones the list is wider than the screen: keep the current chapter in view.
+    const ul = list.current, li = ul?.querySelector('[aria-current]')?.parentElement;
+    if (li) ul.scrollTo({ left: li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' });
+  }, [chapter]);
   useEffect(() => {
     let id;
     const tick = () => {
-      set({ chapter: chapterAt(film.t), goal: film.morph < 4.5 ? 0 : film.morph < 5.5 ? 1 : 2 });
+      set({ chapter: chapterAt(film.t), skill: film.morph < 2.5 ? 0 : film.morph < 3.5 ? 1 : 2, goal: film.morph < 11.5 ? 0 : film.morph < 12.5 ? 1 : 2 });
       if (head.current) head.current.style.transform = `scaleX(${film.t / END})`;
       id = requestAnimationFrame(tick);
     };
@@ -46,7 +50,7 @@ export function Scrubber({ go }) {
   return (
     <nav aria-label="Chapters" className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-black/55 to-transparent px-[max(5vw,20px)] pt-8 pb-3">
       <div className="relative h-px bg-white/20"><i ref={head} className="absolute inset-0 origin-left bg-white" /></div>
-      <ul className="flex justify-between">
+      <ul ref={list} className="relative flex justify-between gap-5 overflow-x-auto [scrollbar-width:none]">
         {SCENES.map(s => (
           <li key={s.id}>
             <button type="button" onClick={() => go(CHAPTER_TIME[s.id])} aria-current={chapter === s.id ? 'true' : undefined}
