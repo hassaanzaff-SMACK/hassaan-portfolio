@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hassaan Zafar, developer</title>
+<meta name="description" content="Portfolio of Muhammad Hassaan Zafar, a Computer Science student and developer who builds games and websites and is working towards AI and automation.">
+<meta name="theme-color" content="#080a1a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23080a1a'/><path d='M20 0h12v32H20a22 22 0 0 1 0-32z' fill='%23a3263a'/><path d='M9 8h4v6h6V8h4v16h-4v-6h-6v6H9z' fill='%23fff0e2'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#about">Skip to content</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="brand" href="#home">Hassaan</a>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="links">Menu</button>
+  <nav id="links" aria-label="Main">
+    <a href="#about">About</a>
+    <a href="#work">Work</a>
+    <a href="#tools">Tools</a>
+    <a href="#path">Path</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <i class="progress" aria-hidden="true"></i>
+</header>
+
+<main>
+  <!-- data-shape: the form the particles take in that section (see js/shapes.js) -->
+  <section id="home" class="hero" data-shape="name">
+    <div class="stage">
+      <h1 id="name">HASSAAN.</h1>
+      <div class="hero-foot">
+        <p>Muhammad Hassaan Zafar. Developer and Computer Science student, building games, websites and what comes next.</p>
+        <a class="btn" href="#work">See what I do</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="about" data-shape="portrait">
+    <figure id="photo">
+      <img src="img/hassaan.jpg" width="1000" height="1245" alt="Hassaan in clear-framed glasses and a dark three-piece suit with a purple tie, arms folded">
+    </figure>
+    <div class="about-text">
+      <h2 class="reveal">I learn by building.</h2>
+      <p class="lead">I'm a Computer Science student at NFC IET Multan, and a person with a lot of ambition.</p>
+      <p>I've made games and vibe coded websites, using AI tools like Claude to get from an idea to something that works. Each project teaches me what the next one needs.</p>
+      <ul class="traits">
+        <li><b>Problem solving</b><span>Break it down, then fix the real cause.</span></li>
+        <li><b>Development</b><span>From an empty folder to a live link.</span></li>
+        <li><b>Teamwork</b><span>Share early, listen, and help others move.</span></li>
+        <li><b>Management</b><span>Keep the work organised and moving.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="work" class="panel right" data-shape="gamepad" data-exit="slide">
+    <div class="stage"><div class="inner">
+      <h2 class="reveal giant">Games</h2>
+      <p>Controls, logic, feedback and fun, all solved together.</p>
+      <div class="projects" data-kind="game"></div>
+    </div></div>
+  </section>
+
+  <section id="websites" class="panel" data-shape="code" data-exit="zoom">
+    <div class="stage"><div class="inner">
+      <h2 class="reveal giant">Websites</h2>
+      <p class="lead">I vibe code websites: describe it, build it with AI, test it, refine it, ship it.</p>
+      <p>You're scrolling through one now. Click or tap anywhere to send a shockwave through it.</p>
+      <div class="projects" data-kind="website"></div>
+    </div></div>
+  </section>
+
+  <section id="tools" class="panel right" data-shape="orbits" data-exit="tilt">
+    <div class="stage"><div class="inner wide">
+      <h2 class="reveal">Four tools, one orbit.</h2>
+      <div class="tiles">
+        <button class="tile" data-focus="0"><b>Claude</b><span>Thinking through ideas and writing code with me</span></button>
+        <button class="tile" data-focus="1"><b>VS Code</b><span>Where everything gets built and debugged</span></button>
+        <button class="tile" data-focus="2"><b>GitHub</b><span>Every version saved, every project shared</span></button>
+        <button class="tile" data-focus="3"><b>Vercel</b><span>From my laptop to a live website</span></button>
+      </div>
+    </div></div>
+  </section>
+
+  <section id="path" class="path">
+    <i class="mark" data-shape="network"></i>
+    <i class="mark" data-shape="loop"></i>
+    <i class="mark" data-shape="candles"></i>
+    <div class="stage">
+      <h2>Where I'm heading</h2>
+      <ol class="steps">
+        <li class="on"><button>AI developer</button><p>Moving from building with AI to building AI products of my own.</p></li>
+        <li><button>Automation</button><p>Creating AI automations that take repetitive work off people's hands.</p></li>
+        <li><button>Trader</button><p>Learning the markets, with the same patience debugging takes.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="contact" class="contact" data-shape="galaxy">
+    <div class="stage">
+      <h2 class="reveal giant">Let's build something.</h2>
+      <p class="lead">Have a game, a website or an AI idea in mind? Send me a message.</p>
+      <div class="actions">
+        <a class="btn solid" data-email href="mailto:hassaan-661@hotmail.com">Email me</a>
+        <button class="btn" id="copy">Copy email address</button>
+        <a class="btn" data-github hidden target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <p id="copied" role="status"></p>
+      <footer>
+        <span>Muhammad Hassaan Zafar</span>
+        <span>NFC IET Multan</span>
+        <a href="#home">Back to top</a>
+      </footer>
+    </div>
+  </section>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/portrait-data.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="lib/gsap.min.js"></script>
+<script src="lib/ScrollTrigger.min.js"></script>
+<script src="lib/lenis.min.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
