@@ -9,7 +9,7 @@ const COUNT = small ? 16000 : 42000;
 const vertexShader = /* glsl */`
   attribute vec3 aTo, aColA, aColB; attribute vec3 aSeed;
   uniform vec3 uAtA, uAtB, uSpinA, uSpinB; // spin: yaw, tilt, scale
-  uniform float uMix, uTime, uScale, uIntro, uPulse, uAspect;
+  uniform float uMix, uTime, uScale, uIntro, uPulse, uAspect, uBurst, uSettle;
   uniform vec2 uPointer, uPulseAt;
   varying vec3 vCol; varying float vA;
   vec3 turn(vec3 p, vec3 r){
@@ -23,7 +23,9 @@ const vertexShader = /* glsl */`
     float wild = sin(m * 3.14159), far = min(distance(uAtA, uAtB) * .06, 4.5) + 1.1;
     float w = aSeed.y * 6.283;
     p += wild * far * vec3(cos(w + m * 5. + uTime * .3) * (.4 + aSeed.z), sin(w + m * 5. + uTime * .3) * (.3 + aSeed.z * .8), (aSeed.z - .5) * 1.4);
-    p += .02 * vec3(sin(uTime * (.6 + aSeed.x) + w), cos(uTime * (.7 + aSeed.y) + w), sin(uTime * .8 + w * 2.));
+    p += uBurst * (3. + aSeed.x * 7.) * normalize(vec3(cos(w), (aSeed.z - .5) * 1.8, sin(w)));
+    float alive = 1. - uSettle; // the finished portrait holds perfectly still
+    p += .02 * alive * vec3(sin(uTime * (.6 + aSeed.x) + w), cos(uTime * (.7 + aSeed.y) + w), sin(uTime * .8 + w * 2.));
     p = mix(uAtA + normalize(vec3(cos(w), aSeed.z - .5, sin(w))) * (14. + aSeed.x * 16.), p, uIntro);
 
     vec4 mv = viewMatrix * vec4(p, 1.);
@@ -34,12 +36,12 @@ const vertexShader = /* glsl */`
     d = (ndc - uPulseAt) * vec2(uAspect, 1.); l = length(d);
     float k = (l - uPulse * 1.5) / .16, wave = exp(-k * k) * exp(-uPulse * 1.6);
     push += d / (l + .001) * wave * .16;
-    clip.xy += push / vec2(uAspect, 1.) * clip.w;
+    clip.xy += alive * push / vec2(uAspect, 1.) * clip.w;
     gl_Position = clip;
 
     float dist = -mv.z;
-    vCol = mix(aColA, aColB, m) * (1. + wave * 2.);
-    vA = smoothstep(.3, 2.2, dist) * exp(-pow(dist * .017, 2.)) * (.55 + .45 * sin(uTime * (1. + aSeed.z * 2.) + w * 3.));
+    vCol = mix(aColA, aColB, m) * (1. + wave * 2. * alive);
+    vA = smoothstep(.3, 2.2, dist) * exp(-pow(dist * .017, 2.)) * mix(.8, .55 + .45 * sin(uTime * (1. + aSeed.z * 2.) + w * 3.), alive) * (1. - uSettle); // they fade as the photo takes over
     gl_PointSize = clamp((.022 + aSeed.y * .026) * (1. + wild * .5) * uScale / max(dist, .1), 1., 26.);
   }`;
 
@@ -72,7 +74,7 @@ export default function Particles({ image }) {
       vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: AdditiveBlending,
       uniforms: {
         uAtA: { value: new Vector3() }, uAtB: { value: new Vector3() }, uSpinA: { value: new Vector3() }, uSpinB: { value: new Vector3() },
-        uMix: { value: 0 }, uGain: { value: 1 }, uTime: { value: 0 }, uScale: { value: 1 }, uIntro: { value: 0 }, uPulse: { value: 99 }, uAspect: { value: 1 },
+        uMix: { value: 0 }, uGain: { value: 1 }, uTime: { value: 0 }, uScale: { value: 1 }, uIntro: { value: 0 }, uPulse: { value: 99 }, uAspect: { value: 1 }, uBurst: { value: 0 }, uSettle: { value: 0 },
         uPointer: { value: new Vector2(9, 9) }, uPulseAt: { value: new Vector2() },
       },
     });
@@ -96,6 +98,8 @@ export default function Particles({ image }) {
     u.uIntro.value = film.intro;
     u.uAspect.value = size.width / size.height;
     u.uScale.value = size.height * gl.getPixelRatio() / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2))) * (small ? 1.25 : 1);
+    u.uSettle.value = film.settle;
+    u.uBurst.value = film.burst * MathUtils.lerp(forms[i].burst ? 1 : 0, forms[i + 1].burst ? 1 : 0, u.uMix.value);
     film.pulse += dt;
     u.uPulse.value = film.pulse;
     if (film.pulseAt) u.uPulseAt.value.copy(film.pulseAt);

@@ -1,13 +1,13 @@
 // The remaining environments: opening, lens tunnel, the field of columns, and the finale.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, CatmullRomCurve3, Color, MathUtils, MeshStandardMaterial, Object3D, ShaderMaterial, TubeGeometry, Vector3 } from 'three';
-import { PLACE, SCENES, film, small, still } from '../film';
+import { gsap } from 'gsap';
+import { AdditiveBlending, CatmullRomCurve3, Color, SRGBColorSpace, Texture, MathUtils, MeshStandardMaterial, Object3D, ShaderMaterial, TubeGeometry, Vector3 } from 'three';
+import { PLACE, S, film, small, still } from '../film';
+import { actions } from '../store';
 import Glasses, { lensPoints } from './Glasses';
 import { PORTRAIT_HEIGHT } from './shapes';
 import { Beam, Mist, Water } from './Atmosphere';
-
-const S = Object.fromEntries(SCENES.map(s => [s.id, s.start]));
 
 export function Opening({ high }) {
   const group = useRef(), glasses = useRef();
@@ -64,6 +64,27 @@ export function Tunnel() {
   );
 }
 
+// The heart itself is made by the particles. Here is the water it hangs over, and the button's effect.
+export function Heart({ high }) {
+  const group = useRef();
+  useEffect(() => {
+    let tl;
+    actions.scatter = () => {
+      if (still || tl?.isActive()) return;
+      tl = gsap.timeline().to(film, { burst: 1, duration: .7, ease: 'power3.out' }).to(film, { burst: 0, duration: 2.2, ease: 'power2.inOut' });
+    };
+    return () => { tl?.kill(); film.burst = 0; actions.scatter = () => {}; };
+  }, []);
+  useFrame(() => { group.current.visible = film.t > S.heart - 110 && film.t < S.heart + 235; });
+  return (
+    <group ref={group} position={PLACE.heart}>
+      <Water position={[0, -1.6, -4]} size={120} high={high} fade={t => MathUtils.smoothstep(t, S.heart - 70, S.heart - 15) * (1 - MathUtils.smoothstep(t, S.heart + 150, S.heart + 190))} />
+      <Beam position={[0, 6, -1]} radius={5} height={15} strength={.13} />
+      <Mist position={[0, 0, -10]} scale={[60, 10]} strength={.3} seed={14} />
+    </group>
+  );
+}
+
 // A floor of dark metal columns that breathes, then climbs like a market.
 export function Mind({ high }) {
   const group = useRef(), columns = useRef(), n = high ? 46 : 30;
@@ -92,7 +113,7 @@ export function Mind({ high }) {
     columns.current.instanceMatrix.needsUpdate = true;
   }, [n]);
   useFrame(({ clock }) => {
-    group.current.visible = film.t > S.descent + 150 && film.t < S.finale + 5;
+    group.current.visible = film.t > S.heart + 150 && film.t < S.finale + 5;
     material.userData.u.uTime.value = still ? 0 : clock.elapsedTime;
     material.userData.u.uMarket.value = film.market;
   });
@@ -111,7 +132,33 @@ export function Mind({ high }) {
 const PX = PORTRAIT_HEIGHT / 1032;
 const REST = new Vector3((442 - 34 - 414.5) * PX, 1.2 + (516 - (362 - 120)) * PX, .42), FIT = 218 * PX / 5.0;
 
-export function Finale({ high }) {
+// The photo itself. It develops in patches while the particles come to rest on it.
+function Portrait({ image }) {
+  const mesh = useRef();
+  const { texture, material } = useMemo(() => {
+    const texture = new Texture(image);
+    texture.colorSpace = SRGBColorSpace; texture.anisotropy = 8; texture.needsUpdate = true;
+    const material = new ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uMap: { value: texture }, uShow: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform sampler2D uMap; uniform float uShow; varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main(){
+          vec4 c = texture2D(uMap, vUv);
+          float a = smoothstep(0., .35, uShow * 1.35 - hash(floor(vUv * vec2(260., 324.))));
+          gl_FragColor = vec4(c.rgb * 1.5, c.a * a * smoothstep(0., .07, vUv.y));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    return { texture, material };
+  }, [image]);
+  useEffect(() => () => { texture.dispose(); material.dispose(); }, [texture, material]);
+  useFrame(() => { material.uniforms.uShow.value = film.settle; mesh.current.visible = film.settle > .001; });
+  return <mesh ref={mesh} material={material} position-y={1.2} scale={[PORTRAIT_HEIGHT * image.width / image.height, PORTRAIT_HEIGHT, 1]}><planeGeometry /></mesh>;
+}
+
+export function Finale({ high, image }) {
   const group = useRef(), glasses = useRef(), halo = useRef();
   const material = useMemo(() => new ShaderMaterial({
     transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: { uGlow: { value: film.glow }, uTime: { value: 0 } },
@@ -137,10 +184,12 @@ export function Finale({ high }) {
     g.position.set(REST.x, REST.y + up * 4.5, REST.z + up * 2.6);
     g.rotation.set(up * -.9, up * 5.2, up * .4);
     g.scale.setScalar(FIT * (1 + up * .9));
+    g.visible = film.settle < .6; // the photo is wearing its own pair
     halo.current.rotation.z = t * .02;
   });
   return (
     <group ref={group} position={PLACE.finale}>
+      <Portrait image={image} />
       <group ref={glasses}><Glasses lens={.07} frame={.7} /></group>
       <mesh ref={halo} material={material} position={[0, 2.1, -4]} scale={small ? 14 : 16}><planeGeometry /></mesh>
       <Water position={[0, -2.35, -6]} size={150} high={high} fade={t => MathUtils.smoothstep(t, S.finale - 65, S.finale - 5)} />

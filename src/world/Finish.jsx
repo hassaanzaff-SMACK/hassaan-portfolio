@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, Camera, HalfFloatType, LinearFilter, Mesh, RGBAFormat, RGBFormat, Scene, ShaderMaterial, UnsignedInt101111Type, Vector2, WebGLRenderTarget } from 'three';
-import { still } from '../film';
+import { film, still } from '../film';
 
 const vertexShader = 'varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const pass = (uniforms, fragmentShader) => new ShaderMaterial({ vertexShader, fragmentShader: `varying vec2 vUv; ${fragmentShader}`, uniforms, depthTest: false, depthWrite: false });
@@ -33,8 +33,8 @@ export default function Finish({ samples = 0 }) {
           w += .0625 * (texture2D(uWide, vUv + uPixel).rgb + texture2D(uWide, vUv - uPixel).rgb + texture2D(uWide, vUv + uPixel * vec2(1., -1.)).rgb + texture2D(uWide, vUv + uPixel * vec2(-1., 1.)).rgb);
           gl_FragColor = vec4(mix(texture2D(uMap, vUv).rgb, w, .72), 1.);
         }`),
-      grade: pass({ uMap: { value: null }, uGlow: { value: null }, uPixel: { value: new Vector2() }, uSeed: { value: 0 } }, `
-        uniform sampler2D uMap, uGlow; uniform vec2 uPixel; uniform float uSeed;
+      grade: pass({ uMap: { value: null }, uGlow: { value: null }, uPixel: { value: new Vector2() }, uSeed: { value: 0 }, uGrain: { value: .035 } }, `
+        uniform sampler2D uMap, uGlow; uniform vec2 uPixel; uniform float uSeed, uGrain;
         float luma(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
         vec3 tap(vec2 o){ vec3 c = texture2D(uMap, vUv + o * uPixel).rgb; return c / (1. + luma(c)); }
         void main(){
@@ -59,7 +59,7 @@ export default function Finish({ samples = 0 }) {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           float grain = fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5453) - .5;
-          gl_FragColor.rgb += grain * .035;
+          gl_FragColor.rgb += grain * uGrain;
         }`),
     };
   }, []);
@@ -95,7 +95,8 @@ export default function Finish({ samples = 0 }) {
     }
     from(kit.grade, frame, 1);
     kit.grade.uniforms.uGlow.value = up[0].texture;
-    kit.grade.uniforms.uSeed.value = still ? 0 : Math.random() * 100;
+    kit.grade.uniforms.uSeed.value = still || film.settle === 1 ? 0 : Math.random() * 100;
+    kit.grade.uniforms.uGrain.value = .035 - film.settle * .025; // almost clean over the finished photo
     draw(kit.grade, null);
   }, 1);
   return null;

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import { gsap } from 'gsap';
 import { MathUtils, CanvasTexture, Color, LatheGeometry, Object3D, SRGBColorSpace, Vector2 } from 'three';
-import { PLACE, SCENES, film, small, still } from '../film';
+import { PLACE, S, film, small, still } from '../film';
 import { actions, onControl, set } from '../store';
 import { Beam, Mist, Water } from './Atmosphere';
 
@@ -92,7 +92,7 @@ export default function Ludo({ high }) {
     return () => { tl?.kill(); actions.roll = () => {}; };
   }, []);
 
-  const start = SCENES[2].start;
+  const start = S.ludo;
   const live = () => film.t > start - 70 && film.t < start + 215;
   useFrame(() => { group.current.visible = film.t > start - 110 && film.t < start + 235; });
 

@@ -2,15 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Preload } from '@react-three/drei';
 import { ImageLoader, MathUtils, Object3D, Vector3 } from 'three';
-import { CHAPTER_TIME, END, PLACE, SCENES, cameraAt, chapterAt, film, small, still } from '../film';
+import { CHAPTER_TIME, END, PLACE, S, cameraAt, chapterAt, film, small, still } from '../film';
 import { onControl, set } from '../store';
 import { HAZE, Sky } from './Atmosphere';
 import Finish from './Finish';
 import Governor, { LEVELS, firstLevel } from './Governor';
 import Particles from './Particles';
+import Strengths from './Strengths';
 import Ludo from './Ludo';
 import Descent from './Descent';
-import { Finale, Mind, Opening, Tunnel } from './Stations';
+import Chess from './Chess';
+import Flappy from './Flappy';
+import Hockey from './Hockey';
+import { Finale, Heart, Mind, Opening, Tunnel } from './Stations';
 
 // Moves the camera along the film and lets the pointer lean it a little.
 function Rig() {
@@ -21,11 +25,11 @@ function Rig() {
     let t = film.t;
     if (still) { // Reduced motion: cut between framed shots instead of flying.
       const id = chapterAt(t);
-      t = id === 'finale' ? END : id === 'mind' ? t : CHAPTER_TIME[id];
+      t = id === 'finale' ? END : id === 'mind' || id === 'skills' ? t : CHAPTER_TIME[id];
     }
     const [x, y, z, lx, ly, lz, fov, roll] = cameraAt(t), k = 1 - Math.exp(-dt * 3.5);
     film.pointerSmooth.lerp(film.pointer, k);
-    const lean = still || small ? 0 : 1, px = film.pointerSmooth.x * lean, py = film.pointerSmooth.y * lean;
+    const lean = still || small ? 0 : 1 - film.settle, px = film.pointerSmooth.x * lean, py = film.pointerSmooth.y * lean;
     const near = Math.min(1, camera.position.distanceTo(PLACE.glasses) / 6); // hold steady inside the lens
     camera.position.set(x + px * .55 * near, y + py * .32 * near, z + (1 - film.intro) * 7);
     camera.lookAt(look.set(lx + px * .15, ly, lz));
@@ -43,9 +47,8 @@ function Rig() {
 function Lights() {
   const key = useRef(), fill = useRef(), target = useMemo(() => new Object3D(), []);
   useEffect(() => { key.current.target = target; }, [target]);
-  const ludo = SCENES[2].start;
   useFrame(({ gl }) => {
-    gl.shadowMap.autoUpdate = film.t > ludo - 112 && film.t < ludo + 237; // only the board casts shadows
+    gl.shadowMap.autoUpdate = film.t > S.skills - 112 && film.t < S.hockey + 237; // from the first board to the last
     const id = chapterAt(film.t), p = PLACE[{ opening: 'glasses', lens: 'tunnel' }[id] || id];
     target.position.copy(p); target.updateMatrixWorld();
     key.current.position.set(p.x + 6, p.y + 11, p.z + 5);
@@ -93,7 +96,7 @@ function Studio() {
 }
 
 function Scenes({ high }) {
-  const image = useLoader(ImageLoader, '/hassaan.jpg');
+  const image = useLoader(ImageLoader, '/hassaan-cutout.webp');
   return (
     <>
       <Studio />
@@ -101,10 +104,15 @@ function Scenes({ high }) {
       <Sky />
       <Opening high={high} />
       <Tunnel />
+      <Strengths high={high} />
       <Ludo high={high} />
       <Descent />
+      <Chess high={high} />
+      <Flappy high={high} />
+      <Hockey high={high} />
+      <Heart high={high} />
       <Mind high={high} />
-      <Finale high={high} />
+      <Finale high={high} image={image} />
       <Particles image={image} />
       <Rig />
       <Preload all />

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Object3D, PlaneGeometry, ShaderMaterial } from 'three';
-import { PLACE, SCENES, film, still } from '../film';
+import { PLACE, S, film, still } from '../film';
 import { actions, onControl } from '../store';
 import { Mist, fogColor } from './Atmosphere';
 
@@ -92,9 +92,9 @@ export default function Descent() {
   useEffect(() => { actions.drop = sim.scatter; return () => { actions.drop = () => {}; }; }, [sim]);
   useEffect(() => { COLORS.forEach((c, i) => balls.current.setColorAt(i, c)); balls.current.instanceColor.needsUpdate = true; }, []);
 
-  const start = SCENES[3].start;
+  const start = S.descent;
   useFrame(({ clock, size, gl }, dt) => {
-    const on = film.t > start - 75 && film.t < SCENES[4].start + 5;
+    const on = film.t > start - 75 && film.t < S.chess + 5;
     group.current.visible = on;
     if (!on) return;
     material.uniforms.uTime.value = still ? 0 : clock.elapsedTime;
